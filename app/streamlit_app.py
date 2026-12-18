@@ -14,7 +14,11 @@ from sklearn.metrics import precision_recall_curve  # noqa: E402
 
 from vgs import config as C, db, explain, predict as P  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import theme as T  # noqa: E402
+
 st.set_page_config(page_title="Video Game Success Predictor", page_icon="🎮", layout="wide")
+T.setup()
 OTHER, UNKNOWN = "Other (type)", "(unknown)"
 
 
@@ -52,13 +56,12 @@ def fmt(df: pd.DataFrame) -> pd.DataFrame:
 
 # ------------------------------------------------------------------ pages
 def page_overview():
-    st.title("Video Game Success Predictor")
-    st.markdown(
-        "**The story.** A studio is about to release a game. Before spending the marketing budget it "
-        "wants three answers: *how many copies will it sell*, *how likely is it to be a hit* "
-        f"(at least {C.HIT_THRESHOLD_MILLIONS:g}M copies), and *which market segment will it land in*. "
-        "This app answers them from information known before launch: platform, genre, publisher, "
-        "rating, release year and critic reviews.")
+    T.hero("// Pre-launch intel", "Will your game be a hit?",
+           "A studio is about to release a game. Before spending the marketing budget it wants three answers: "
+           "<b>how many copies will it sell</b>, <b>how likely is it to be a hit</b> "
+           f"(at least {C.HIT_THRESHOLD_MILLIONS:g}M copies), and <b>which market segment it will land in</b>. "
+           "Everything here uses only what is known before launch.",
+           ["Platform", "Genre", "Publisher", "Rating", "Release year", "Critic reviews"])
     if not models_ready():
         st.error("Models are missing. Run `python -m vgs.train` first.")
         return
@@ -84,13 +87,14 @@ def page_overview():
         t = pd.DataFrame({m: r["test"] for m, r in metrics[task].items()}).T
         best = meta["best_model"][task]
         st.dataframe(fmt(t).style.apply(
-            lambda r: ["background-color: #2e7d32; color: white" if r.name == best else "" for _ in r], axis=1),
+            lambda r: ["background-color: rgba(34,211,238,.22); color: #fff; font-weight: 700" if r.name == best else "" for _ in r], axis=1),
             width="stretch")
         st.caption(f"Best model (by cross-validation on the training split): **{best}**.")
 
 
 def page_eda():
-    st.title("Exploratory data analysis")
+    T.hero("// Level map", "Exploratory data analysis",
+           "Filter by platform family, genre and years in the sidebar; every chart follows.")
     df = games()
     fam = st.sidebar.multiselect("Platform family", sorted(df["platform_family"].unique()),
                                  default=sorted(df["platform_family"].unique()))
@@ -144,7 +148,7 @@ def pick(label, options, key=None):
 def importance_chart(df: pd.DataFrame, title: str):
     df = df.iloc[::-1]
     fig = go.Figure(go.Bar(x=df["shap"], y=df["feature"], orientation="h",
-                           marker_color=np.where(df["shap"] >= 0, "#2e7d32", "#c62828")))
+                           marker_color=np.where(df["shap"] >= 0, T.LIME, T.CORAL)))
     fig.update_layout(title=title, height=360, margin=dict(l=10, r=10, t=40, b=10))
     return fig
 
@@ -196,11 +200,12 @@ def manual_tab(reg, clf, thr):
         for w in warns:
             st.warning(w)
         r = out.iloc[0]
-        m1, m2, m3, m4 = st.columns(4)
+        T.verdict(r.get("name", "Your game"), bool(r["predicted_hit"]), float(r["hit_probability"]),
+                  float(r["threshold"]), float(r["predicted_sales_millions"]))
+        m1, m2, m3 = st.columns(3)
         m1.metric("Predicted sales", f"{r['predicted_sales_millions']:.2f} M")
-        m2.metric("Hit probability", f"{r['hit_probability']:.0%}")
-        m3.metric("Decision", "HIT" if r["predicted_hit"] else "Not a hit", help=f"threshold {r['threshold']:.2f}")
-        m4.metric("Market segment", r["segment"])
+        m2.metric("Hit probability", f"{r['hit_probability']:.0%}", help=f"threshold {r['threshold']:.2f}")
+        m3.metric("Market segment", r["segment"])
         a, b = st.columns(2)
         a.plotly_chart(importance_chart(e_reg, f"Why this sales estimate ({r['regression_model']}, log units)"),
                        width="stretch")
@@ -238,7 +243,8 @@ def csv_tab(reg, clf, thr):
 
 
 def page_predict():
-    st.title("Predict a game")
+    T.hero("// Player one ready", "Predict a game",
+           "Describe a game, pick the models, and get sales, hit chance and segment with the reasons behind them.")
     if not models_ready():
         st.error("Models are missing. Run `python -m vgs.train` first.")
         return
@@ -264,10 +270,10 @@ def page_predict():
 
 
 def page_threshold():
-    st.title("Threshold lab")
-    st.markdown("Move the decision threshold and watch precision, recall and the confusion matrix change "
-                "on the held-out test set. A studio that hates missing hits picks a low threshold; one with "
-                "a small marketing budget picks a high one.")
+    T.hero("// Difficulty settings", "Threshold lab",
+           "Move the decision threshold and watch precision, recall and the confusion matrix change on the "
+           "held-out test set. A studio that hates missing hits picks a low threshold; one with a small "
+           "marketing budget picks a high one.")
     if not models_ready():
         st.error("Models are missing. Run `python -m vgs.train` first.")
         return
@@ -287,20 +293,22 @@ def page_threshold():
     m2.metric("Recall", f"{rec:.3f}")
     m3.metric("F1", f"{f1:.3f}")
     a, b = st.columns(2)
-    cm = px.imshow([[tn, fp], [fn, tp]], text_auto=True, color_continuous_scale="Blues",
+    cm = px.imshow([[tn, fp], [fn, tp]], text_auto=True, color_continuous_scale=T.NEON_SCALE,
                    x=["Predicted not hit", "Predicted hit"], y=["Actual not hit", "Actual hit"],
                    title="Confusion matrix")
     a.plotly_chart(cm, width="stretch")
     p, r, _ = precision_recall_curve(y, proba)
-    fig = go.Figure(go.Scatter(x=r, y=p, mode="lines", name="PR curve"))
+    fig = go.Figure(go.Scatter(x=r, y=p, mode="lines", name="PR curve", line=dict(color=T.CYAN, width=3),
+                               fill="tozeroy", fillcolor="rgba(34,211,238,.08)"))
     fig.add_trace(go.Scatter(x=[rec], y=[prec], mode="markers", name="current threshold",
-                             marker=dict(size=14, color="red")))
+                             marker=dict(size=16, color=T.MAGENTA, line=dict(width=2, color="#fff"))))
     fig.update_layout(title="Precision-recall curve", xaxis_title="Recall", yaxis_title="Precision")
     b.plotly_chart(fig, width="stretch")
 
 
 def page_segments():
-    st.title("Market segments")
+    T.hero("// Factions", "Market segments",
+           "Games grouped by K-Means into segments that behave alike.")
     if not models_ready():
         st.error("Models are missing. Run `python -m vgs.train` first.")
         return
@@ -324,7 +332,7 @@ def page_segments():
 
 
 def page_experiments():
-    st.title("Experiments")
+    T.hero("// Lab notes", "Experiments", "Every design choice tested, with the table and the figure side by side.")
     tables = sorted(t for t in C.EXPERIMENTS_DIR.glob("E[0-9][0-9]_*.csv")
                     if not t.stem.endswith(("_by_month", "_match_rates")))
     if not tables:
@@ -342,7 +350,7 @@ def page_experiments():
 
 
 def page_history():
-    st.title("Prediction history")
+    T.hero("// Save files", "Prediction history", "The latest predictions from the app and the API.")
     h = db.recent(200)
     if h.empty:
         st.info("No predictions yet. Make one on the Predict page or through the API.")
@@ -354,5 +362,8 @@ def page_history():
 PAGES = {"Overview": page_overview, "EDA dashboard": page_eda, "Predict": page_predict,
          "Threshold lab": page_threshold, "Segments": page_segments,
          "Experiments": page_experiments, "History": page_history}
-choice = st.sidebar.radio("Page", list(PAGES))
+T.brand()
+choice = st.sidebar.radio("Page", list(PAGES), label_visibility="collapsed")
+T.side_footer("Hit = at least <b>" + f"{C.HIT_THRESHOLD_MILLIONS:g}M" + "</b> copies worldwide. "
+              "Models use only pre-launch information.")
 PAGES[choice]()
