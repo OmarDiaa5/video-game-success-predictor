@@ -1,6 +1,8 @@
 # Video Game Success Predictor
 
 An end-to-end machine learning system: from a messy public dataset to a deployed app.
+
+**Live app:** https://video-game-success-predictor.streamlit.app
 A game studio enters what it knows **before release** (platform, genre, publisher, developer,
 age rating, critic reviews, release month) and gets three answers:
 

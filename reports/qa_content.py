@@ -225,6 +225,10 @@ def build(M, E, X):
         ("What does the app do?",
          "A Streamlit app with seven pages: Overview (cleaning report, leakage policy, test metrics), EDA dashboard (plotly charts with filters), "
          "Predict (manual form or CSV upload, model selection, SHAP explanation, CSV download), Threshold lab, Segments, Experiments, and History."),
+        ("Where is it deployed?",
+         "On Streamlit Community Cloud at https://video-game-success-predictor.streamlit.app, built from the public GitHub repository "
+         "OmarDiaa5/video-game-success-predictor with Python 3.13 and the pinned requirements. The trained models are in the repository, so nothing is retrained on the server, "
+         "and every push to main redeploys the app. The API and Docker setup run locally."),
         ("How does it cope with messy CSV files?",
          "The same clean() and engineer() functions used in training run on the upload. Column order and case do not matter, unknown columns are ignored, "
          "'tbd' and text in numeric fields become missing, unknown categories go to the infrequent bucket, and a year of 2030 becomes missing. "

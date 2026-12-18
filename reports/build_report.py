@@ -571,6 +571,10 @@ def build_report(M, E, X):
 
     # ---- 12
     S.append(P("12. Application and deployment", H1))
+    S.append(P("<b>Live deployment.</b> The app is deployed on Streamlit Community Cloud at "
+               "<font face='Courier'>https://video-game-success-predictor.streamlit.app</font>, built from the public repository "
+               "<font face='Courier'>https://github.com/OmarDiaa5/video-game-success-predictor</font> (Python 3.13, the pinned requirements.txt and the trained models in the repository; nothing is retrained on the server). "
+               "Every push to the main branch redeploys it. The cloud file system is temporary, so the prediction history there resets when the app restarts."))
     S.append(P("<b>Streamlit app</b> (<font face='Courier'>app/streamlit_app.py</font>), seven pages:"))
     add(bullets([
         "<b>Overview</b>: project summary, the cleaning report, the leakage policy and test metrics for every model.",

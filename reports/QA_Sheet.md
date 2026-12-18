@@ -188,44 +188,48 @@ No. A studio knows its launch month before release, and it is entered in the app
 
 A Streamlit app with seven pages: Overview (cleaning report, leakage policy, test metrics), EDA dashboard (plotly charts with filters), Predict (manual form or CSV upload, model selection, SHAP explanation, CSV download), Threshold lab, Segments, Experiments, and History.
 
-**Q44. How does it cope with messy CSV files?**
+**Q44. Where is it deployed?**
+
+On Streamlit Community Cloud at https://video-game-success-predictor.streamlit.app, built from the public GitHub repository OmarDiaa5/video-game-success-predictor with Python 3.13 and the pinned requirements. The trained models are in the repository, so nothing is retrained on the server, and every push to main redeploys the app. The API and Docker setup run locally.
+
+**Q45. How does it cope with messy CSV files?**
 
 The same clean() and engineer() functions used in training run on the upload. Column order and case do not matter, unknown columns are ignored, 'tbd' and text in numeric fields become missing, unknown categories go to the infrequent bucket, and a year of 2030 becomes missing. Each problem produces a warning, and only a row missing platform or genre is skipped. samples/games_messy.csv demonstrates this.
 
-**Q45. What endpoints does the API have?**
+**Q46. What endpoints does the API have?**
 
 FastAPI: GET /health, GET /models (available models, best model, thresholds), POST /predict (JSON list of games, optional model names and threshold), POST /predict/csv (file upload). Docs are at /docs. Bad input returns 422; missing model files return 503.
 
-**Q46. What is stored in SQLite and why?**
+**Q47. What is stored in SQLite and why?**
 
 Every prediction from the app or API: timestamp, source (app-manual, app-csv or api), inputs as JSON, predicted sales, hit probability, decision, segment, models and threshold. The History page reads it and can export it. The database path comes from VGS_DB_FILE.
 
-**Q47. Does the Docker setup work?**
+**Q48. Does the Docker setup work?**
 
 A Dockerfile (python 3.13-slim) and docker-compose.yml start the app on port 8501 and the API on port 8000 with a shared volume for the database. Docker is not installed on our development machine, so the images were not built or tested locally; the files are provided but untested.
 
-**Q48. How is the code tested?**
+**Q49. How is the code tested?**
 
 pytest covers cleaning fixes, impossible years, feature engineering, clean and messy sample predictions, the missing-required-column error, and the API endpoints (health, models, predict, CSV, 422).
 
 ## 8. Bonus challenges and limitations
 
-**Q49. Which bonus challenges did you do?**
+**Q50. Which bonus challenges did you do?**
 
 Five: SHAP explanations (per prediction and global), dynamic decision threshold, SQLite database, REST API, and Docker. The brief needs three, so one failing would not cost the bonus.
 
-**Q50. How does the SHAP explanation work?**
+**Q51. How does the SHAP explanation work?**
 
 For LightGBM and Decision Tree we use shap.TreeExplainer; for linear models shap.LinearExplainer with a 200-game background sample; for AdaBoost the slower, model-agnostic KernelExplainer. The app shows green bars for features pushing the prediction up and red bars for those pushing it down, for both the sales estimate (log units) and the hit score.
 
-**Q51. What does the Threshold lab show?**
+**Q52. What does the Threshold lab show?**
 
 A slider for the hit threshold. Precision, recall, F1, the confusion matrix and the precision-recall curve update live on the test set. Lower threshold: more hits found, more false alarms. Higher: fewer, more reliable calls.
 
-**Q52. What are the main limitations?**
+**Q53. What are the main limitations?**
 
 The data is a Dec 2016 snapshot. Sales are physical retail estimates from VGChartz, so digital and mobile games are missing. Critic score exists for only about half the games. n_platforms counts later ports, a slight look-ahead. The split is grouped by title, but a sequel can still be tested after its earlier entries trained the model; that is realistic for a studio planning a sequel. The hit cutoff of 1M is a choice, and segments describe the market rather than predict it.
 
-**Q53. What would you do next?**
+**Q54. What would you do next?**
 
 Report a time-based split (train on older years, test on the newest), add recent data including digital sales, calibrate the probabilities, add prediction intervals (quantile regression), and test the Docker images on a machine with Docker.
