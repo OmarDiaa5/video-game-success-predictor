@@ -1,0 +1,6 @@
+{'set': 'current (9 history cols)', 'n_num': 15, 'pr_auc': 0.673953004449775, 'rmse_log': 0.25278052704565834}
+{'set': '+ franchise extras', 'n_num': 20, 'pr_auc': 0.6805462725442872, 'rmse_log': 0.2509051346203406}
+{'set': '+ publisher extras', 'n_num': 20, 'pr_auc': 0.6693436252419405, 'rmse_log': 0.2537256085761519}
+{'set': '+ developer extras', 'n_num': 21, 'pr_auc': 0.6710863396731713, 'rmse_log': 0.25391746144613825}
+{'set': '+ market trends', 'n_num': 21, 'pr_auc': 0.6699991949910529, 'rmse_log': 0.25655229394197043}
+{'set': '+ all groups', 'n_num': 37, 'pr_auc': 0.6735947857903172, 'rmse_log': 0.2535748865555264}

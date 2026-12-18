@@ -1,0 +1,10 @@
+  Genre ,CRITIC_SCORE,Platform,Notes,NAME,Publisher,Rating,Year,Critic_Count,Developer
+Action,tbd,PS4,test row,  Cosmic Brawl 3  ,Electronic Arts,M,2016,40,DICE
+Sports,eighty,XOne,x,Hoops Heroes,Unknown,E,2015,,
+Racing,88,Switch,newer console,Neon Drift,Nintendo,E,2016,55,Nintendo
+Shooter,72,PC,,Bunker 9,  Activision ,T,2030,25,Treyarch
+,75,PS3,missing genre,Mystery Game,Sony Computer Entertainment,E,2012,30,
+Platform,,Wii,old rating,Super Hopper Land,Nintendo,K-A,1998,,Nintendo
+Role-Playing, 91 ,3DS,,Dragon Tale Z,Square Enix,E10+,2014,60,Square Enix
+Misc,TBD,DS,,Party Mix,Indie Pub Co,E,2009,,
+Fighting,69,PS4,,Brawl Arena,  ,T,2016,33,Arc System Works

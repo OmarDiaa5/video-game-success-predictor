@@ -1,0 +1,20 @@
+[catboost/clf] trial   0 score=0.6708 best=0.6708 (529s)
+[catboost/clf] trial   1 score=0.6591 best=0.6708 (954s)
+[catboost/clf] trial   2 score=0.6708 best=0.6708 (560s)
+[catboost/clf] trial   3 score=0.6705 best=0.6708 (330s)
+[catboost/clf] trial   4 score=0.6731 best=0.6731 (363s)
+[catboost/reg] trial   0 score=-0.2556 best=-0.2556 (471s)
+[catboost/reg] trial   1 score=-0.2556 best=-0.2556 (485s)
+[catboost/reg] trial   2 score=-0.2577 best=-0.2556 (196s)
+[catboost/reg] trial   3 score=-0.2570 best=-0.2556 (791s)
+[catboost/reg] trial   4 score=-0.2582 best=-0.2556 (476s)
+{
+  "lgbm_onehot/clf": 0.6648,
+  "lgbm_native/clf": 0.684,
+  "xgb_onehot/clf": 0.673,
+  "catboost/clf": 0.6731,
+  "lgbm_onehot/reg": -0.2573,
+  "lgbm_native/reg": -0.2507,
+  "xgb_onehot/reg": -0.2529,
+  "catboost/reg": -0.2556
+}

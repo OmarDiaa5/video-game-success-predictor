@@ -1,0 +1,139 @@
+
+== E01_missing_values ==
+                                strategy  rows_used     f1  pr_auc  roc_auc   fit_s  rmse_log  r2_log
+drop rows with missing critic_score/year       6449 0.6042  0.6747   0.8913  0.3090    0.3057  0.5124
+                         mean imputation      13463 0.5225  0.6178   0.8906  0.9242    0.2896  0.4642
+                       median imputation      13463 0.5252  0.6160   0.8911  0.9724    0.2886  0.4679
+              median + missing indicator      13463 0.5298  0.6190   0.8931  1.4663    0.2859  0.4780
+        KNN imputation (k=5) + indicator      13463 0.5109  0.5932   0.8841 52.5972    0.2938  0.4486
+   (E01 took 173s)
+
+== E02_outliers ==
+                  model                   target  mae_millions  rmse_millions  median_abs_err  iqr_outliers_in_target
+      Linear Regression                raw sales        0.4708         1.3839          0.2274                    1525
+      Linear Regression sales capped at 99th pct        0.4223         1.4087          0.1997                    1525
+      Linear Regression             log1p(sales)        0.3785         1.3740          0.1503                    1525
+Decision Tree (depth 8)                raw sales        0.4563         1.6153          0.1846                    1525
+Decision Tree (depth 8) sales capped at 99th pct        0.4217         1.4098          0.1755                    1525
+Decision Tree (depth 8)             log1p(sales)        0.4196         1.6453          0.1359                    1525
+   (E02 took 39s)
+C:\Users\omard\AppData\Local\Programs\Python\Python313\Lib\site-packages\sklearn\linear_model\_logistic.py:473: ConvergenceWarning: lbfgs failed to converge after 3000 iteration(s) (status=1):
+STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT
+
+Increase the number of iterations to improve the convergence (max_iter=3000).
+You might also want to scale the data as shown in:
+    https://scikit-learn.org/stable/modules/preprocessing.html
+Please also refer to the documentation for alternative solver options:
+    https://scikit-learn.org/stable/modules/linear_model.html#logistic-regression
+  n_iter_i = _check_optimize_result(
+C:\Users\omard\AppData\Local\Programs\Python\Python313\Lib\site-packages\sklearn\linear_model\_logistic.py:473: ConvergenceWarning: lbfgs failed to converge after 3000 iteration(s) (status=1):
+STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT
+
+Increase the number of iterations to improve the convergence (max_iter=3000).
+You might also want to scale the data as shown in:
+    https://scikit-learn.org/stable/modules/preprocessing.html
+Please also refer to the documentation for alternative solver options:
+    https://scikit-learn.org/stable/modules/linear_model.html#logistic-regression
+  n_iter_i = _check_optimize_result(
+C:\Users\omard\AppData\Local\Programs\Python\Python313\Lib\site-packages\sklearn\linear_model\_logistic.py:473: ConvergenceWarning: lbfgs failed to converge after 3000 iteration(s) (status=1):
+STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT
+
+Increase the number of iterations to improve the convergence (max_iter=3000).
+You might also want to scale the data as shown in:
+    https://scikit-learn.org/stable/modules/preprocessing.html
+Please also refer to the documentation for alternative solver options:
+    https://scikit-learn.org/stable/modules/linear_model.html#logistic-regression
+  n_iter_i = _check_optimize_result(
+C:\Users\omard\AppData\Local\Programs\Python\Python313\Lib\site-packages\sklearn\linear_model\_logistic.py:473: ConvergenceWarning: lbfgs failed to converge after 3000 iteration(s) (status=1):
+STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT
+
+Increase the number of iterations to improve the convergence (max_iter=3000).
+You might also want to scale the data as shown in:
+    https://scikit-learn.org/stable/modules/preprocessing.html
+Please also refer to the documentation for alternative solver options:
+    https://scikit-learn.org/stable/modules/linear_model.html#logistic-regression
+  n_iter_i = _check_optimize_result(
+C:\Users\omard\AppData\Local\Programs\Python\Python313\Lib\site-packages\sklearn\linear_model\_logistic.py:473: ConvergenceWarning: lbfgs failed to converge after 3000 iteration(s) (status=1):
+STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT
+
+Increase the number of iterations to improve the convergence (max_iter=3000).
+You might also want to scale the data as shown in:
+    https://scikit-learn.org/stable/modules/preprocessing.html
+Please also refer to the documentation for alternative solver options:
+    https://scikit-learn.org/stable/modules/linear_model.html#logistic-regression
+  n_iter_i = _check_optimize_result(
+C:\Users\omard\AppData\Local\Programs\Python\Python313\Lib\site-packages\sklearn\linear_model\_logistic.py:473: ConvergenceWarning: lbfgs failed to converge after 3000 iteration(s) (status=1):
+STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT
+
+Increase the number of iterations to improve the convergence (max_iter=3000).
+You might also want to scale the data as shown in:
+    https://scikit-learn.org/stable/modules/preprocessing.html
+Please also refer to the documentation for alternative solver options:
+    https://scikit-learn.org/stable/modules/linear_model.html#logistic-regression
+  n_iter_i = _check_optimize_result(
+
+== E03_scaling ==
+  scaler  logreg_pr_auc  logreg_cv_seconds  tree_pr_auc  kmeans_silhouette_std_space kmeans_cluster_sizes
+    none         0.6156            26.5839       0.4346                       0.2079  1640/2039/3092/6692
+standard         0.6190             5.0107       0.4349                       0.3044  2106/3206/3369/4782
+  minmax         0.6202             3.9648       0.4332                       0.2996  2048/2905/3669/4841
+  robust         0.6196            22.7615       0.4346                       0.2101   654/1561/2019/9229
+   (E03 took 75s)
+
+== E04_features ==
+                               feature_set  n_inputs  lgbm_f1  lgbm_pr_auc  lgbm_roc_auc  logreg_f1  logreg_pr_auc  logreg_roc_auc  lgbm_rmse_log  lgbm_r2_log
+                          raw columns only         8   0.5296       0.6053        0.8829     0.4761         0.5575          0.8646         0.2784       0.5042
+                     + engineered features        17   0.5531       0.6293        0.8905     0.4901         0.5737          0.8719         0.2696       0.5355
+                    + track-record history        31   0.6036       0.6733        0.9069     0.5298         0.6190          0.8931         0.2569       0.5784
++ user score/count (LEAKAGE: post-release)        33   0.6287       0.7019        0.9159     0.5402         0.6226          0.8966         0.2439       0.6199
+   (E04 took 43s)
+
+== E05_pca ==
+components  explained_variance  logreg_f1  logreg_pr_auc  logreg_roc_auc  logreg_fit_s  linreg_rmse_log  linreg_r2_log
+         5              0.5386     0.4577         0.4845          0.8423        0.3293           0.3226         0.3354
+        10              0.7009     0.4653         0.5081          0.8556        0.3203           0.3148         0.3670
+        20              0.8706     0.4995         0.5815          0.8788        0.3364           0.2993         0.4278
+        40              0.9528     0.5060         0.5934          0.8827        0.3963           0.2938         0.4486
+        80              0.9889     0.5280         0.6112          0.8927        0.5385           0.2875         0.4720
+ all (257)              1.0000     0.5298         0.6190          0.8931        1.2902           0.2859         0.4780
+   (E05 took 35s)
+
+== E06_tuning ==
+        model  default_pr_auc  tuned_pr_auc   gain  combinations                                                                            best_params
+Decision Tree          0.2703        0.5234 0.2531            40                      {'criterion': 'entropy', 'max_depth': 12, 'min_samples_leaf': 30}
+     LightGBM          0.6733        0.6754 0.0020            24 {'learning_rate': 0.1, 'min_child_samples': 40, 'n_estimators': 200, 'num_leaves': 31}
+   (E06 took 68s)
+
+== E07_tree_vs_adaboost ==
+                   model          setting  train_pr_auc  cv_pr_auc  overfit_gap
+           Decision Tree      max_depth=1        0.2197     0.2068       0.0128
+           Decision Tree      max_depth=2        0.3098     0.2820       0.0278
+           Decision Tree      max_depth=4        0.4547     0.4082       0.0465
+           Decision Tree      max_depth=6        0.5479     0.4419       0.1060
+           Decision Tree      max_depth=8        0.6461     0.4349       0.2112
+           Decision Tree     max_depth=12        0.8193     0.3857       0.4336
+           Decision Tree     max_depth=16        0.9295     0.3154       0.6140
+           Decision Tree   max_depth=None        1.0000     0.2703       0.7297
+AdaBoost (depth-2 trees)  n_estimators=10        0.5136     0.4814       0.0321
+AdaBoost (depth-2 trees)  n_estimators=50        0.6158     0.5704       0.0454
+AdaBoost (depth-2 trees) n_estimators=100        0.6373     0.5889       0.0484
+AdaBoost (depth-2 trees) n_estimators=200        0.6565     0.6010       0.0555
+AdaBoost (depth-2 trees) n_estimators=400        0.6716     0.6111       0.0605
+   (E07 took 170s)
+
+== E08_kmeans_init ==
+     init  mean_inertia  std_inertia  best_inertia  worst_inertia  mean_iterations  mean_seconds
+k-means++    48226.9752    1022.7477    47275.4371     49835.0803             20.6        0.0310
+   random    47952.6136     905.5942    47275.2869     49458.2633             20.9        0.0261
+   (E08 took 2s)
+
+== E09_kmeans_vs_hierarchical ==
+ k  kmeans_silhouette  ward_silhouette  kmeans_davies_bouldin  ward_davies_bouldin  kmeans_calinski  ward_calinski  agreement_ARI
+ 2             0.2532           0.2334                 1.8080               1.7711        1164.0893      1113.9825         0.8136
+ 3             0.3237           0.2809                 1.4085               1.7066        1454.7027      1181.5187         0.6963
+ 4             0.3019           0.3056                 1.2599               1.4332        1438.3584      1160.7494         0.5295
+ 5             0.3166           0.2793                 1.2425               1.3176        1404.7576      1168.1705         0.6994
+ 6             0.3353           0.2996                 1.1813               1.2539        1453.3576      1221.6118         0.7000
+ 7             0.3364           0.2971                 1.2174               1.3205        1413.7486      1167.8448         0.7304
+ 8             0.3373           0.3016                 1.1738               1.3169        1350.3555      1124.0497         0.6905
+   (E09 took 30s)

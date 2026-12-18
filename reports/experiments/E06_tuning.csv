@@ -1,0 +1,3 @@
+model,default_pr_auc,tuned_pr_auc,gain,combinations,best_params
+Decision Tree,0.2702936226574347,0.5234335260358604,0.2531399033784257,40,"{'criterion': 'entropy', 'max_depth': 12, 'min_samples_leaf': 30}"
+LightGBM,0.6733480915481301,0.675364061049563,0.0020159695014329015,24,"{'learning_rate': 0.1, 'min_child_samples': 40, 'n_estimators': 200, 'num_leaves': 31}"

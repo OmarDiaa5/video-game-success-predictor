@@ -1,0 +1,15 @@
+services:
+  app:
+    build: .
+    command: streamlit run app/streamlit_app.py --server.address 0.0.0.0 --server.port 8501 --server.headless true
+    ports: ["8501:8501"]
+    volumes: ["predictions:/app/data/db"]
+    environment: {VGS_DB_FILE: /app/data/db/predictions.db}
+  api:
+    build: .
+    command: uvicorn api.main:app --host 0.0.0.0 --port 8000
+    ports: ["8000:8000"]
+    volumes: ["predictions:/app/data/db"]
+    environment: {VGS_DB_FILE: /app/data/db/predictions.db}
+volumes:
+  predictions:

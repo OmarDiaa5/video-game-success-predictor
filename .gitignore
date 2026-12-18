@@ -1,0 +1,7 @@
+data/predictions.db
+__pycache__/
+.pytest_cache/
+*.pyc
+.ipynb_checkpoints/
+notes/
+reports/Advanced_ML_Project_Ideas.pdf
