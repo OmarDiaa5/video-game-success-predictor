@@ -128,6 +128,24 @@ h2, h3 { font-size: 1.15rem !important; text-transform: uppercase; color: #f1f2f
 [data-baseweb="tag"] span, [data-baseweb="tag"] svg { color:#a5f3fc !important; fill:#a5f3fc !important; }
 [data-testid="stCaptionContainer"] { color: var(--muted); }
 
+/* demo game cards */
+.dcard { border:1px solid rgba(143,147,184,.18); background: var(--panel); border-radius:14px;
+  padding:.7rem .95rem; margin-top:.55rem; transition: all .18s ease; }
+.dcard.sel { border-color: rgba(34,211,238,.75); box-shadow: 0 0 20px rgba(34,211,238,.22); }
+.dcard .t { font-weight:700; color:#fff; font-size:1rem; line-height:1.25; }
+.dcard .m { font-size:.78rem; color:var(--muted); margin:.15rem 0 .45rem; }
+.badge { display:inline-block; font-size:.68rem; font-weight:700; letter-spacing:.07em; text-transform:uppercase;
+  padding:.12rem .55rem; border-radius:999px; margin:0 .3rem .2rem 0; border:1px solid; }
+.badge.ok { color:var(--lime); border-color:rgba(163,230,53,.55); background:rgba(163,230,53,.10); }
+.badge.bad { color:var(--coral); border-color:rgba(251,113,133,.55); background:rgba(251,113,133,.10); }
+.badge.what { color:#f0abfc; border-color:rgba(224,64,251,.55); background:rgba(224,64,251,.10); }
+.badge.info { color:#a5f3fc; border-color:var(--line); background:rgba(34,211,238,.06); }
+.scoreline { display:flex; flex-wrap:wrap; gap:1.4rem; align-items:baseline; padding:.9rem 1.2rem; margin-bottom:.6rem;
+  border:1px solid var(--line); border-radius:16px; background: var(--panel); }
+.scoreline .big { font-family:'Orbitron',sans-serif; font-weight:800; font-size:1.5rem; color:#fff;
+  text-shadow:0 0 18px rgba(34,211,238,.35); }
+.scoreline .sm { color:var(--muted); font-size:.85rem; }
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 """
 
@@ -176,3 +194,15 @@ def verdict(game: str, is_hit: bool, proba: float, threshold: float, sales: floa
         f'<div class="sub">{proba:.0%} hit chance · threshold {threshold:.2f} · ~{sales:.2f}M copies</div></div>'
         f'<div class="bar"><div style="width:{max(proba, 0.02) * 100:.1f}%"></div></div></div>',
         unsafe_allow_html=True)
+
+
+def demo_card(title: str, meta: str, badges: list[tuple[str, str]], selected: bool = False):
+    """One demo game card. `badges` is a list of (css class, text) pairs."""
+    b = "".join(f'<span class="badge {cls}">{html.escape(txt)}</span>' for cls, txt in badges)
+    st.markdown(f'<div class="dcard{" sel" if selected else ""}"><div class="t">{html.escape(title)}</div>'
+                f'<div class="m">{html.escape(meta)}</div>{b}</div>', unsafe_allow_html=True)
+
+
+def scoreline(big: str, parts: list[str]):
+    sm = "".join(f'<span class="sm">{p}</span>' for p in parts)
+    st.markdown(f'<div class="scoreline"><span class="big">{html.escape(big)}</span>{sm}</div>', unsafe_allow_html=True)

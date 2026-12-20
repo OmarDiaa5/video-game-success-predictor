@@ -12,7 +12,7 @@ import plotly.graph_objects as go  # noqa: E402
 import streamlit as st  # noqa: E402
 from sklearn.metrics import precision_recall_curve  # noqa: E402
 
-from vgs import config as C, db, explain, predict as P  # noqa: E402
+from vgs import config as C, db, demo, explain, predict as P  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import theme as T  # noqa: E402
@@ -44,6 +44,23 @@ def test_probabilities(clf_name: str):
 @st.cache_data
 def global_imp(task: str, name: str) -> dict:
     return explain.global_importance(task, name)
+
+
+@st.cache_data
+def demo_games() -> list[dict]:
+    return demo.load()
+
+
+@st.cache_data(show_spinner=False)
+def demo_result(game_id: str):
+    """Prediction and SHAP explanation for one demo game, with the default models (cached per game)."""
+    g = next(x for x in demo_games() if x["id"] == game_id)
+    row = pd.DataFrame([g["inputs"]])
+    out, warns = P.predict(row)
+    X = P.prepare_input(row)[0]
+    r = out.iloc[0]
+    return (out, warns, explain.explain_row("regression", r["regression_model"], X),
+            explain.explain_row("classification", r["classification_model"], X))
 
 
 def models_ready() -> bool:
@@ -157,26 +174,84 @@ MONTHS = ["January", "February", "March", "April", "May", "June", "July", "Augus
           "September", "October", "November", "December"]
 
 
+def prefill_form(inputs: dict, title: str):
+    """Fill the Predict form from a demo game (runs as a button callback, before the widgets)."""
+    ss, ch = st.session_state, P.load_metadata()["choices"]
+
+    def put(key, value, options):
+        if value is None:
+            ss[key] = UNKNOWN
+        elif value in options:
+            ss[key] = value
+        else:
+            ss[key], ss[f"{key}_txt"] = OTHER, value
+
+    ss["f_name"], ss["f_year"] = inputs["name"], int(inputs["year"])
+    ss["f_platform"], ss["f_genre"] = inputs["platform"], inputs["genre"]
+    put("rating", inputs["rating"], ch["rating"])
+    put("pub", inputs["publisher"], ch["publisher"])
+    put("dev", inputs["developer"], ch["developer"])
+    m = inputs.get("release_month")
+    ss["f_month"] = MONTHS[int(m) - 1] if m else "Unknown"
+    ss["f_reviews"] = inputs["critic_score"] is not None
+    if ss["f_reviews"]:
+        ss["f_score"], ss["f_count"] = int(inputs["critic_score"]), int(inputs["critic_count"] or 0)
+    ss["f_nplat"] = int(inputs["n_platforms"])
+    ss.pop("manual", None)
+    ss["prefilled_from"] = title
+    ss["page"] = "Predict"
+
+
+def show_result(out, warns, e_reg, e_clf, real: dict | None = None):
+    """Verdict, metrics and SHAP charts for one predicted game (shared by Predict and Demo games)."""
+    for w in warns:
+        st.warning(w)
+    r = out.iloc[0]
+    T.verdict(r.get("name", "Your game"), bool(r["predicted_hit"]), float(r["hit_probability"]),
+              float(r["threshold"]), float(r["predicted_sales_millions"]))
+    if real:
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Real sales", f"{real['sales']:.2f} M")
+        c2.metric("Real outcome", "HIT" if real["hit"] else "NOT A HIT")
+        c3.metric("Model was", "CORRECT" if real["correct"] else "WRONG")
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Predicted sales", f"{r['predicted_sales_millions']:.2f} M")
+    m2.metric("Hit probability", f"{r['hit_probability']:.0%}", help=f"threshold {r['threshold']:.2f}")
+    m3.metric("Market segment", r["segment"])
+    a, b = st.columns(2)
+    a.plotly_chart(importance_chart(e_reg, f"Why this sales estimate ({r['regression_model']}, log units)"),
+                   width="stretch")
+    b.plotly_chart(importance_chart(e_clf, f"Why this hit decision ({r['classification_model']})"),
+                   width="stretch")
+    st.caption("Green bars push the prediction up, red bars push it down (SHAP values).")
+
+
 def manual_tab(reg, clf, thr):
     ch = P.load_metadata()["choices"]
     d = P.load_metadata()["defaults"]
+    for k, v in {"f_name": "My New Game", "f_platform": "PS4" if "PS4" in ch["platform"] else ch["platform"][0],
+                 "f_year": int(d["year"]), "f_month": "Unknown", "f_reviews": False, "f_score": int(d["critic_score"]),
+                 "f_count": int(d["critic_count"]), "f_nplat": int(d["n_platforms"])}.items():
+        st.session_state.setdefault(k, v)
+    if "prefilled_from" in st.session_state:
+        st.info(f"The form is filled in from the demo game **{st.session_state.pop('prefilled_from')}**. "
+                "Press Predict to run it.")
     c1, c2, c3 = st.columns(3)
     with c1:
-        name = st.text_input("Game name", "My New Game")
-        platform = st.selectbox("Platform *", ch["platform"], index=ch["platform"].index("PS4")
-                                if "PS4" in ch["platform"] else 0)
-        genre = st.selectbox("Genre *", ch["genre"])
+        name = st.text_input("Game name", key="f_name")
+        platform = st.selectbox("Platform *", ch["platform"], key="f_platform")
+        genre = st.selectbox("Genre *", ch["genre"], key="f_genre")
         rating = pick("Rating", ch["rating"], key="rating")
     with c2:
         publisher = pick("Publisher", ch["publisher"], key="pub")
         developer = pick("Developer", ch["developer"], key="dev")
-        year = st.number_input("Release year", 1980, 2030, int(d["year"]))
-        month = st.selectbox("Release month", ["Unknown"] + MONTHS)
+        year = st.number_input("Release year", 1980, 2030, key="f_year")
+        month = st.selectbox("Release month", ["Unknown"] + MONTHS, key="f_month")
     with c3:
-        has_reviews = st.checkbox("Critic reviews are available")
-        score = st.slider("Critic score (0-100)", 0, 100, int(d["critic_score"])) if has_reviews else None
-        count = st.number_input("Number of critic reviews", 0, 200, int(d["critic_count"])) if has_reviews else None
-        n_plat = st.number_input("Platforms it ships on", 1, 12, int(d["n_platforms"]))
+        has_reviews = st.checkbox("Critic reviews are available", key="f_reviews")
+        score = st.slider("Critic score (0-100)", 0, 100, key="f_score") if has_reviews else None
+        count = st.number_input("Number of critic reviews", 0, 200, key="f_count") if has_reviews else None
+        n_plat = st.number_input("Platforms it ships on", 1, 12, key="f_nplat")
     if st.button("Predict", type="primary"):
         row = pd.DataFrame([{"name": name, "platform": platform, "year": year, "genre": genre,
                              "publisher": publisher, "developer": developer, "rating": rating,
@@ -196,22 +271,7 @@ def manual_tab(reg, clf, thr):
             st.error("Something went wrong while predicting. Please check the values and try again.")
             return
     if "manual" in st.session_state:
-        out, warns, e_reg, e_clf = st.session_state["manual"]
-        for w in warns:
-            st.warning(w)
-        r = out.iloc[0]
-        T.verdict(r.get("name", "Your game"), bool(r["predicted_hit"]), float(r["hit_probability"]),
-                  float(r["threshold"]), float(r["predicted_sales_millions"]))
-        m1, m2, m3 = st.columns(3)
-        m1.metric("Predicted sales", f"{r['predicted_sales_millions']:.2f} M")
-        m2.metric("Hit probability", f"{r['hit_probability']:.0%}", help=f"threshold {r['threshold']:.2f}")
-        m3.metric("Market segment", r["segment"])
-        a, b = st.columns(2)
-        a.plotly_chart(importance_chart(e_reg, f"Why this sales estimate ({r['regression_model']}, log units)"),
-                       width="stretch")
-        b.plotly_chart(importance_chart(e_clf, f"Why this hit decision ({r['classification_model']})"),
-                       width="stretch")
-        st.caption("Green bars push the prediction up, red bars push it down (SHAP values).")
+        show_result(*st.session_state["manual"])
 
 
 def csv_tab(reg, clf, thr):
@@ -267,6 +327,75 @@ def page_predict():
             imp = pd.Series(global_imp(task, name)).head(12).iloc[::-1]
             st.plotly_chart(px.bar(x=imp.values, y=imp.index, orientation="h", labels={"x": "mean |SHAP|", "y": ""},
                                    title=f"{task}: {name}"), width="stretch")
+
+
+def select_demo(game_id: str):
+    st.session_state["demo_sel"] = game_id
+
+
+def page_demo():
+    T.hero("// Quick play", "Demo games",
+           "Pick a game and the model says <b>HIT</b> or <b>NOT A HIT</b> (at least "
+           f"{C.HIT_THRESHOLD_MILLIONS:g}M copies). The real games come from the held-out test split, so the model "
+           "never trained on them and we can compare its call with what really happened. "
+           "What-if games are made up and have no real outcome.",
+           ["Held-out test games", "Real vs predicted", "What-if scenarios", "SHAP reasons"])
+    if not models_ready():
+        st.error("Models are missing. Run `python -m vgs.train` first.")
+        return
+    games = demo_games()
+    ok, n = demo.summary(games)
+    hits = [g for g in games if g["real_hit"] == 1]
+    non = [g for g in games if g["real_hit"] == 0]
+    caught = sum(g["correct"] for g in hits)
+    cleared = sum(g["correct"] for g in non)
+    best = P.load_metadata()["best_model"]["classification"]
+    tm = P.load_metrics()["classification"][best]["test"]
+    T.scoreline(f"Correct on {ok} of {n}", [
+        f"real hits caught: <b>{caught} of {len(hits)}</b>", f"real non-hits cleared: <b>{cleared} of {len(non)}</b>",
+        f"{len(games) - n} what-if games have no real outcome"])
+    st.caption(f"These games were picked because people know them, so {ok}/{n} is not the model's accuracy. "
+               f"On all {P.load_metrics()['split']['test']:,} test games ({best}) accuracy is {tm['accuracy']:.1%} "
+               f"and PR-AUC is {tm['pr_auc']:.2f}. The two misses are on purpose: they show where it fails.")
+
+    sel = st.session_state.get("demo_sel")
+    left, right = st.columns([4, 7], gap="large")
+    with left:
+        with st.container(height=780, border=False):
+            for group, label in [("hit", "Real hits"), ("not_hit", "Real non-hits"),
+                                 ("miss", "Honest misses"), ("whatif", "What-if (made up)")]:
+                members = [g for g in games if g["group"] == group]
+                if not members:
+                    continue
+                st.markdown(f"##### {label}")
+                for g in members:
+                    i = g["inputs"]
+                    if g["kind"] == "real":
+                        badges = [("info", f"real {g['real_sales_millions']:g}M"),
+                                  ("ok", "model correct") if g["correct"] else ("bad", "model wrong")]
+                    else:
+                        badges = [("what", "what-if")]
+                    T.demo_card(g["title"], f"{i['platform']} · {i['year']} · {i['genre']}", badges, g["id"] == sel)
+                    st.button("Run this game", key=f"run_{g['id']}", width="stretch",
+                              type="primary" if g["id"] == sel else "secondary",
+                              on_click=select_demo, args=(g["id"],))
+    with right:
+        g = next((x for x in games if x["id"] == sel), None)
+        if g is None:
+            st.info("Choose a game on the left to see the model's call, the real outcome and the reasons.")
+            return
+        i = g["inputs"]
+        st.subheader(g["title"])
+        st.caption(f"{i['platform']} · {i['year']} · {i['genre']} · publisher: {i['publisher'] or 'unknown'} · "
+                   f"critic score: {i['critic_score'] if i['critic_score'] is not None else 'none'}")
+        st.markdown(g["note"])
+        out, warns, e_reg, e_clf = demo_result(g["id"])
+        real = None if g["kind"] != "real" else {"sales": g["real_sales_millions"], "hit": g["real_hit"],
+                                                  "correct": g["correct"]}
+        if real is None:
+            st.warning("What-if game: made up for the demo, so there is no real outcome to compare with.")
+        show_result(out, warns, e_reg, e_clf, real)
+        st.button("Open in the Predict page (form pre-filled)", on_click=prefill_form, args=(i, g["title"]))
 
 
 def page_threshold():
@@ -360,10 +489,10 @@ def page_history():
 
 
 PAGES = {"Overview": page_overview, "EDA dashboard": page_eda, "Predict": page_predict,
-         "Threshold lab": page_threshold, "Segments": page_segments,
+         "Demo games": page_demo, "Threshold lab": page_threshold, "Segments": page_segments,
          "Experiments": page_experiments, "History": page_history}
 T.brand()
-choice = st.sidebar.radio("Page", list(PAGES), label_visibility="collapsed")
+choice = st.sidebar.radio("Page", list(PAGES), key="page", label_visibility="collapsed")
 T.side_footer("Hit = at least <b>" + f"{C.HIT_THRESHOLD_MILLIONS:g}M" + "</b> copies worldwide. "
               "Models use only pre-launch information.")
 PAGES[choice]()

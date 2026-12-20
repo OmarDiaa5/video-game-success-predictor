@@ -131,7 +131,7 @@ The app gives warnings for these problems and does not crash.
 ```
 vgs/          config, cleaning (data.py), history (track record), features, models, train, tune,
               feature_search, time_check, experiments, release_month (E10), predict, explain, db
-app/          Streamlit app: overview, EDA dashboard, predict, threshold lab, segments, experiments, history
+app/          Streamlit app: overview, EDA dashboard, predict, demo games (held-out test games vs real outcome), threshold lab, segments, experiments, history
 api/          FastAPI service
 models/       trained pipelines + metrics.json + metadata.json
 data/raw/     original Kaggle CSV;  data/external/ release dates (2024 scrape);  data/processed/ cleaned data, test set, clustered games

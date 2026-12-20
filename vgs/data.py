@@ -35,6 +35,7 @@ def clean(df: pd.DataFrame, report: dict | None = None) -> pd.DataFrame:
 
     for col in df.select_dtypes(include="object"):
         df[col] = df[col].str.strip().replace({"": np.nan, "nan": np.nan, "NaN": np.nan})
+        df[col] = df[col].where(df[col].notna(), np.nan)  # None (e.g. an empty form field) -> NaN, as in training
 
     if "user_score" in df:
         rep["user_score_tbd"] = int((df["user_score"].astype(str).str.lower() == "tbd").sum())
